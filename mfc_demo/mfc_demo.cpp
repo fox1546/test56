@@ -22,6 +22,36 @@ int g_backBufferHeight = 0;
 int g_selectedColorId = IDC_COLOR_GRAY;
 int g_selectedModeId = IDC_MODE_AI;
 
+static const wchar_t* g_strTurnRed = L"\x5F53\x524D\x56DE\x5408\x3A\x20\x7EA2\x65B9";
+static const wchar_t* g_strTurnBlue = L"\x5F53\x524D\x56DE\x5408\x3A\x20\x84DD\x65B9";
+static const wchar_t* g_strFontName = L"\x5FAE\x8F6F\x96C5\x9ED1";
+static const wchar_t* g_strStart = L"\x8BF7\x70B9\x51FB\x22\x6E38\x620F\x2D\x3E\x5F00\x59CB\x22\x5F00\x59CB\x6E38\x620F";
+static const wchar_t* g_strGameOver = L"\x6E38\x620F\x7ED3\x675F\xFF01\x0A\x0A";
+static const wchar_t* g_strWinner = L"\x83B7\x80DC\x65B9\x3A\x20\x25\x73\x0A\x0A";
+static const wchar_t* g_strStats = L"\x2D\x2D\x2D\x2D\x2D\x2D\x2D\x20\x7EDF\x8BA1\x4FE1\x606F\x20\x2D\x2D\x2D\x2D\x2D\x2D\x2D\x0A";
+static const wchar_t* g_strRed = L"\x7EA2\x65B9\x3A\x0A";
+static const wchar_t* g_strBlue = L"\x84DD\x65B9\x3A\x0A";
+static const wchar_t* g_strMoves = L"\x20\x20\x79FB\x52A8\x6B21\x6570\x3A\x20\x25\x64\x0A";
+static const wchar_t* g_strCaptures = L"\x20\x20\x5403\x5B50\x6570\x91CF\x3A\x20\x25\x64\x0A";
+static const wchar_t* g_strLost = L"\x20\x20\x635F\x5931\x68CB\x5B50\x3A\x20\x25\x64\x0A\x0A";
+static const wchar_t* g_strGameOverTitle = L"\x6E38\x620F\x7ED3\x675F";
+
+static const wchar_t* g_pieceNamesMain[] = {
+    L"",
+    L"\x53F8",
+    L"\x519B",
+    L"\x5E08",
+    L"\x65C5",
+    L"\x56E2",
+    L"\x8425",
+    L"\x8FDE",
+    L"\x6392",
+    L"\x5DE5",
+    L"\x70B8",
+    L"\x96F7",
+    L"\x65D7"
+};
+
 ATOM                MyRegisterClass(HINSTANCE hInstance);
 BOOL                InitInstance(HINSTANCE, int);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -37,7 +67,6 @@ void DrawRailway(HDC hdc);
 void DrawMoveAnimation(HDC hdc);
 void ShowGameOver(HWND hWnd, PLAYER_SIDE winner);
 POINT ScreenToBoard(int x, int y);
-BOOL PointInRect(int x, int y, RECT* rc);
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
@@ -256,18 +285,18 @@ void DrawBoard(HDC hdc, HWND hWnd)
     WCHAR turnText[64];
     if (currentTurn == SIDE_RED)
     {
-        swprintf_s(turnText, L"当前回合: 红方");
+        wcscpy_s(turnText, g_strTurnRed);
     }
     else
     {
-        swprintf_s(turnText, L"当前回合: 蓝方");
+        wcscpy_s(turnText, g_strTurnBlue);
     }
     
     SetTextColor(hdc, RGB(0, 0, 128));
     SetBkMode(hdc, TRANSPARENT);
     HFONT hFont = CreateFont(20, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"微软雅黑");
+        DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, g_strFontName);
     HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
     
     TextOut(hdc, BOARD_OFFSET_X, BOARD_OFFSET_Y + 12 * CELL_SIZE + 10, turnText, (int)wcslen(turnText));
@@ -275,9 +304,9 @@ void DrawBoard(HDC hdc, HWND hWnd)
     GAME_STATE state = g_game.GetGameState();
     if (state == STATE_NOT_STARTED)
     {
-        WCHAR startText[] = L"请点击\"游戏->开始\"开始游戏";
         SetTextColor(hdc, RGB(255, 0, 0));
-        TextOut(hdc, BOARD_OFFSET_X + 100, BOARD_OFFSET_Y + 6 * CELL_SIZE, startText, (int)wcslen(startText));
+        TextOut(hdc, BOARD_OFFSET_X + 100, BOARD_OFFSET_Y + 6 * CELL_SIZE, 
+            g_strStart, (int)wcslen(g_strStart));
     }
     
     SelectObject(hdc, hOldFont);
@@ -351,22 +380,10 @@ void DrawPiece(HDC hdc, PIECE* piece, int x, int y, bool selected)
     DeleteObject(hPieceBrush);
     DeleteObject(hBorderPen);
     
-    const wchar_t* name = nullptr;
-    switch (piece->type)
+    const wchar_t* name = L"";
+    if (piece->type >= 0 && piece->type <= 12)
     {
-        case PIECE_SILING: name = L"司"; break;
-        case PIECE_JUNZHANG: name = L"军"; break;
-        case PIECE_SHIZHANG: name = L"师"; break;
-        case PIECE_LVZHANG: name = L"旅"; break;
-        case PIECE_TUANZHANG: name = L"团"; break;
-        case PIECE_YINGZHANG: name = L"营"; break;
-        case PIECE_LIANZHANG: name = L"连"; break;
-        case PIECE_PAIZHANG: name = L"排"; break;
-        case PIECE_GONGBING: name = L"工"; break;
-        case PIECE_ZHADAN: name = L"炸"; break;
-        case PIECE_DILEI: name = L"雷"; break;
-        case PIECE_JUNQI: name = L"旗"; break;
-        default: name = L""; break;
+        name = g_pieceNamesMain[piece->type];
     }
     
     SetTextColor(hdc, textColor);
@@ -374,7 +391,7 @@ void DrawPiece(HDC hdc, PIECE* piece, int x, int y, bool selected)
     
     HFONT hFont = CreateFont(18, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"微软雅黑");
+        DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, g_strFontName);
     HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
     
     SIZE textSize;
@@ -446,26 +463,27 @@ void ShowGameOver(HWND hWnd, PLAYER_SIDE winner)
     GAME_STATS stats;
     g_game.GetStats(stats);
     
-    WCHAR message[512];
-    const wchar_t* winnerName = (winner == SIDE_RED) ? L"红方" : L"蓝方";
+    WCHAR message[1024];
+    const wchar_t* winnerName = (winner == SIDE_RED) ? L"\x7EA2\x65B9" : L"\x84DD\x65B9";
     
-    swprintf_s(message, 
-        L"游戏结束！\n\n"
-        L"获胜方: %s\n\n"
-        L"------- 统计信息 -------\n"
-        L"红方:\n"
-        L"  移动次数: %d\n"
-        L"  吃子数量: %d\n"
-        L"  损失棋子: %d\n\n"
-        L"蓝方:\n"
-        L"  移动次数: %d\n"
-        L"  吃子数量: %d\n"
-        L"  损失棋子: %d",
-        winnerName,
+    wcscpy_s(message, g_strGameOver);
+    wcscat_s(message, g_strWinner);
+    wcscat_s(message, g_strStats);
+    wcscat_s(message, g_strRed);
+    wcscat_s(message, g_strMoves);
+    wcscat_s(message, g_strCaptures);
+    wcscat_s(message, g_strLost);
+    wcscat_s(message, g_strBlue);
+    wcscat_s(message, g_strMoves);
+    wcscat_s(message, g_strCaptures);
+    wcscat_s(message, g_strLost);
+    
+    WCHAR formattedMsg[1024];
+    swprintf_s(formattedMsg, message, winnerName,
         stats.redMoves, stats.redCaptures, stats.redPiecesLost,
         stats.blueMoves, stats.blueCaptures, stats.bluePiecesLost);
     
-    MessageBox(hWnd, message, L"游戏结束", MB_OK | MB_ICONINFORMATION);
+    MessageBox(hWnd, formattedMsg, g_strGameOverTitle, MB_OK | MB_ICONINFORMATION);
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)

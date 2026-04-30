@@ -3,6 +3,22 @@
 #include <time.h>
 #include <stdlib.h>
 
+static const wchar_t* g_pieceNames[] = {
+    L"",
+    L"\x53F8",
+    L"\x519B",
+    L"\x5E08",
+    L"\x65C5",
+    L"\x56E2",
+    L"\x8425",
+    L"\x8FDE",
+    L"\x6392",
+    L"\x5DE5",
+    L"\x70B8",
+    L"\x96F7",
+    L"\x65D7"
+};
+
 CJunqiGame::CJunqiGame() {
     m_gameState = STATE_NOT_STARTED;
     m_gameMode = MODE_HUMAN_VS_AI;
@@ -509,21 +525,10 @@ int CJunqiGame::GetPieceRank(PIECE_TYPE type) {
 }
 
 const wchar_t* CJunqiGame::GetPieceName(PIECE_TYPE type) {
-    switch (type) {
-        case PIECE_SILING: return L"司";
-        case PIECE_JUNZHANG: return L"军";
-        case PIECE_SHIZHANG: return L"师";
-        case PIECE_LVZHANG: return L"旅";
-        case PIECE_TUANZHANG: return L"团";
-        case PIECE_YINGZHANG: return L"营";
-        case PIECE_LIANZHANG: return L"连";
-        case PIECE_PAIZHANG: return L"排";
-        case PIECE_GONGBING: return L"工";
-        case PIECE_ZHADAN: return L"炸";
-        case PIECE_DILEI: return L"雷";
-        case PIECE_JUNQI: return L"旗";
-        default: return L"";
+    if (type >= 0 && type <= 12) {
+        return g_pieceNames[type];
     }
+    return L"";
 }
 
 PLAYER_SIDE CJunqiGame::GetCurrentTurn() {
